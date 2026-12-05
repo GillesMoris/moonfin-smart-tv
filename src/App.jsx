@@ -456,6 +456,13 @@ const Shell = (props) => {
     startConnection()
     // A Smart Hub tile's title opens once someone is past the gates.
     startLifecycle(() => store.authenticated && !!store.user && !shell.timesUp && GATE_ROUTES.indexOf(routePath()) < 0)
+    // Back from the background after long enough: the user picker, with the account kept saved.
+    window.addEventListener('moonfin:askWhoIsWatching', () => {
+      if (GATE_ROUTES.indexOf(routePath()) >= 0) return
+      closeOverlay()
+      auth.leaveSession()
+      router.to('/login', {}, { inHistory: false })
+    })
     scheduleUpdateCheck()
     remoteControl.setAppControls({
       current: {

@@ -8,7 +8,9 @@ import { createEffect, createSignal, untrack } from 'solid-js'
 import { cleanupVideoElement, initVideo, setupVisibilityHandler } from '../../services/video.js'
 import { renewDevMode } from '../../utils/appLifecycle.js'
 import { isTizen } from '../../platform.js'
-import { router } from '../../app/router.js'
+import { current, router } from '../../app/router.js'
+import { audio } from '../audioPlayer.js'
+import { asksWhoIsWatching } from '../../utils/timeAway.js'
 import * as settings from '../settings.js'
 import { getStore } from '../store.js'
 import { deepLinkItem } from './deepLink.js'
@@ -24,6 +26,23 @@ const openDeepLink = (link) => {
   const item = deepLinkItem(link, getStore().user)
   if (!item) return
   router.to(`/details/${item.Id}`, settings.get('continueWatchingDefaultAction') === 'play' ? { item, autoPlay: true } : { item })
+}
+
+// A shared TV asks who's watching once the app was away long enough. A video or music still going
+// when the app left keeps its user, so coming back to it never asks.
+const watchTimeAway = () => {
+  const playing = () => ((current() && current().path) || '').indexOf('/player') === 0 || !!(audio && audio.playing)
+  let leftAt = null
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      leftAt = playing() ? null : leftAt == null ? Date.now() : leftAt
+      return
+    }
+    const at = leftAt
+    leftAt = null
+    if (!asksWhoIsWatching(at, Date.now(), settings.get('userPickerAfterBackground')) || playing()) return
+    if (getStore().authenticated) window.dispatchEvent(new CustomEvent('moonfin:askWhoIsWatching'))
+  })
 }
 
 // `ready()` says whether a title can open now: signed in, past the gates and not on Time's up.
@@ -44,6 +63,8 @@ export const startLifecycle = (ready) => {
   initVideo()
     .then(() => setupVisibilityHandler(() => videos().forEach((v) => v.paused || v.pause())))
     .catch(() => {})
+
+  watchTimeAway()
 
   let renewed = false
   createEffect(() => {
