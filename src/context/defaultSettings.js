@@ -267,7 +267,7 @@ export const defaultSettings = {
 	kidsPinLockedUntil: 0,
 	serverSortBy: 'name',
 	exitConfirmation: true,
-	updateNotificationsEnabled: true,
+	updateNotificationsEnabled: false,   // household build: updates come from our own builds, not upstream releases
 	navbarPosition: 'top',
 	// A value this app doesn't know draws classic.
 	topNavbarStyle: 'classic',
