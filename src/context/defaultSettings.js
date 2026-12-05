@@ -246,10 +246,10 @@ export const defaultSettings = {
 	// Hours added to every displayed time. Local only, because it corrects this TV
 	// rather than the account.
 	timeOffsetHours: 0,
-	autoLoginBehavior: 'lastUser',
+	autoLoginBehavior: 'disabled',   // household build: every start asks who's watching
 	// Minutes in the background before the app asks who's watching again: 'never', or 0 for every
 	// time. Kept on the TV rather than synced.
-	userPickerAfterBackground: 'never',
+	userPickerAfterBackground: '5',   // household build: and again after 5 minutes away
 	// The account the currentUser behavior pins, captured when it's chosen.
 	autoLoginServerId: '',
 	autoLoginUserId: '',
