@@ -4,6 +4,9 @@ import {getServerType} from '../services/jellyfinApi';
 import {seerrGenreBackdrop} from './seerrGenreArt';
 import hydrateRequestMediaItems, {hydrateRecentlyAddedItems, hydrateWatchlistItems} from './seerrHydration';
 import {libraryIdOf} from './seerrTarget';
+import {arrQueueTarget, readArrQueue, wantsArrQueue} from './seerrArrQueue';
+import {DOWNLOAD_STATE, getMediaDownloadSummary} from './seerrStatus';
+import {checkSeerr} from '../state/seerr.js';
 import {shuffled} from './shuffled';
 
 const HOME_ROW_LIMIT = 20;
@@ -118,6 +121,22 @@ export const normalizeMediaItem = (item) => {
 		_seerrRaw: {mediaId: item.id, mediaType}
 	};
 };
+
+// The download a request is on, for its card's bar: how far along it is and whether it needs
+// attention (stalled, failed, or an import waiting for someone). The arr's queue through Moonbase
+// says why a download is stuck, so it's asked for the few requests still on their way; Seerr's own
+// copy stands in without the plugin.
+const requestDownload = async (request) => {
+	const media = request.media || {};
+	if (!wantsArrQueue(media)) return null;
+	const seerr = await Promise.resolve(checkSeerr()).catch(() => null);
+	const target = seerr?.pluginInfo?.arrQueueAvailable === true ? arrQueueTarget(request.type || media.mediaType, media) : null;
+	const view = target ? readArrQueue(await seerrApi.getArrQueue(target.service, target.id).catch(() => null)) : null;
+	const summary = view?.summary || getMediaDownloadSummary(media, false);
+	return summary ? {fraction: summary.fraction, alert: STUCK_STATES.includes(summary.state)} : null;
+};
+
+const STUCK_STATES = [DOWNLOAD_STATE.STALLED, DOWNLOAD_STATE.IMPORT_BLOCKED, DOWNLOAD_STATE.FAILED];
 
 const normalizeRequestItem = (request) => {
 	const media = request.media || {};
@@ -293,7 +312,9 @@ export const fetchSeerrHomeRow = async (rowId, {userId} = {}) => {
 				if (!resolvedUserId) return [];
 				const data = await seerrApi.getMyRequests(resolvedUserId, HOME_ROW_LIMIT);
 				const hydrated = await hydrateRequestMediaItems(data.results || []);
-				return hydrated.filter((r) => r?.media?.tmdbId).map(normalizeRequestItem);
+				const requests = hydrated.filter((r) => r?.media?.tmdbId)
+				const downloads = await Promise.all(requests.map((r) => requestDownload(r)))
+				return requests.map((r, i) => ({...normalizeRequestItem(r), _download: downloads[i]}));
 			}
 			default:
 				return [];

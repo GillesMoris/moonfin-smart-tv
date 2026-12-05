@@ -146,7 +146,7 @@ export default function ModernCard(props) {
         </Show>
         <Show when={c().progress > 0}>
           <view x={6} y={c().h - 18} width={props.w - 12} height={12} borderRadius={6} color={L().progressBg} transition={tx(grows())}>
-            <view width={(props.w - 12) * c().progress} height={12} borderRadius={6} color={L().accent} transition={tx(grows())} />
+            <view width={(props.w - 12) * c().progress} height={12} borderRadius={6} color={c().progressColor || L().accent} transition={tx(grows())} />
           </view>
         </Show>
         <Show when={c().serverName}>
