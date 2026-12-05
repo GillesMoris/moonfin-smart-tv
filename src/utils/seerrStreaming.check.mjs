@@ -29,3 +29,16 @@ assert.equal(parentalRating({ contentRatings: { results: [{ iso_3166_1: 'US', ra
 assert.equal(parentalRating(null, 'US'), null)
 
 console.log('seerrStreaming checks passed')
+
+// The household's own services: Seerr's subscription ones plus Moonbase's free ones, own first.
+import { freeOffers, withOwnServices } from './seerrStreaming.js'
+const netflix = { id: 8, name: 'Netflix' }
+const disney = { id: 337, name: 'Disney Plus' }
+const vrt = { id: 312, name: 'VRT MAX' }
+assert.deepEqual(withOwnServices([disney, netflix], [vrt], [8], false).map((p) => [p.name, p.own, p.free]),
+  [['Netflix', true, false], ['Disney Plus', false, false], ['VRT MAX', false, true]])
+assert.deepEqual(withOwnServices([netflix], [vrt], [], true).filter((p) => p.own).map((p) => p.id), [312],
+  'free services count when the admin says so')
+assert.equal(withOwnServices([netflix], [{ ...netflix }], [], false).length, 1, 'a service Seerr lists is not repeated')
+assert.deepEqual(freeOffers({ success: true, free: [vrt], ads: [vrt, { id: 1909, name: 'VTM GO' }] }).map((p) => p.id), [312, 1909])
+assert.deepEqual(freeOffers({ success: false }), [])

@@ -12,7 +12,10 @@ import { getStatusPills, isSeasonRerequestable, seasonMarkerStatus } from '../..
 import { cancelableRequests, isContinuingSeries, requestOfferFor, seasonNumbersOf, unavailableOrRequestedSeasons } from '../../utils/seerrRequestRules.js'
 import { hasMediaFacts } from '../../utils/seerrMediaFacts.js'
 import { normalizeMediaItem } from '../../utils/seerrHomeRows.js'
-import { streamingProviders as providersFor, streamingRegion } from '../../utils/seerrStreaming.js'
+import { freeOffers, streamingProviders as providersFor, streamingRegion, withOwnServices } from '../../utils/seerrStreaming.js'
+import { getServerUrl, getApiKey } from '../../services/jellyfinApi.js'
+import { moonbaseEndpoint } from '../../services/moonbaseEndpoint.js'
+import { fetchWithTimeout } from '../../utils/fetchTimeout.js'
 import { IDLE, bestSearchMatch, isSeriesPart, seerrTargetFor, seriesTargetFrom } from '../../utils/seerrTarget.js'
 
 const IDLE_OVERLAY = {
@@ -37,6 +40,25 @@ const pages = async (fetcher, id) => {
   }
   return out
 }
+
+// Where the title is free to watch, which Seerr leaves out: Moonbase asks TMDB. Empty without the
+// plugin, a TMDB key on it, or an answer.
+const loadFreeOffers = async (pluginInfo, mediaType, mediaId, region) => {
+  if (!pluginInfo || pluginInfo.streamingServicesSupported !== true || pluginInfo.tmdbAvailable !== true) return []
+  try {
+    const endpoint = await moonbaseEndpoint(getServerUrl(), getApiKey())
+    if (!endpoint) return []
+    const query = `type=${mediaType === 'tv' ? 'tv' : 'movie'}&tmdbId=${encodeURIComponent(mediaId)}&region=${encodeURIComponent(region)}`
+    const res = await (endpoint.fetch || fetchWithTimeout)(`${endpoint.base}/Moonfin/Tmdb/WatchProviders?${query}`, { headers: endpoint.headers }, 5000)
+    return res && res.ok ? freeOffers(await res.json()) : []
+  } catch (e) {
+    return []
+  }
+}
+
+// The household's own services and free ones say so in their name, which every style's Streaming
+// on row shows.
+const named = (p) => ({ ...p, name: p.own ? $L('{name} (yours)').replace('{name}', p.name) : p.free ? $L('{name} (free)').replace('{name}', p.name) : p.name, serviceName: p.name })
 
 const resolveTarget = async (item) => {
   if (isSeriesPart(item)) {
@@ -142,7 +164,15 @@ export const loadSeerrOverlay = async (item, showsSection) => {
   const shown = {}
   recommendationCards.forEach((c) => (shown[keyOf(c)] = true))
   const similarCards = similar.map(normalizeMediaItem).filter((c) => keyOf(c) == null || !shown[keyOf(c)]).slice(0, 20)
-  const providers = providersFor(details, streamingRegion(userData, publicSettings))
+  const region = streamingRegion(userData, publicSettings)
+  const plugin = seerr.pluginInfo
+  const free = await loadFreeOffers(plugin, mediaType, target.mediaId, region)
+  const providers = withOwnServices(providersFor(details, region), free,
+    plugin && plugin.streamingServiceIds, plugin && plugin.streamingFreeCounts).map(named)
+  // On one of the household's own services the Request button says where to watch it instead,
+  // and requesting asks first (ownServices).
+  const own = providers.filter((p) => p.own)
+  const ownLabel = own.length ? (own[0].free ? $L('Free on {service}') : $L('On {service}')).replace('{service}', own[0].serviceName) : null
   const pieces = {
     chips: showsSection('seerrGenresTags') && chipCount(details) > 0,
     facts: showsSection('seerrStats') && hasMediaFacts(details, mediaType),
@@ -159,8 +189,9 @@ export const loadSeerrOverlay = async (item, showsSection) => {
     seasonMarkers, recommendationCards, similarCards, streamingProviders: providers, pieces,
     hasTabContent: Object.keys(pieces).some((k) => pieces[k]),
     offersRequest: hdOffer.canRequest, offersRequest4k: fourKOffer.canRequest, canCancelHd, canCancel4k,
-    requestLabel: hdOffer.wantsMore ? $L('Request More') : $L('Request'),
-    requestLabel4k: fourKOffer.wantsMore ? $L('Request More in 4K') : $L('Request 4K'),
+    requestLabel: ownLabel || (hdOffer.wantsMore ? $L('Request More') : $L('Request')),
+    ownServices: own.map((p) => p.serviceName),
+    requestLabel4k: ownLabel || (fourKOffer.wantsMore ? $L('Request More in 4K') : $L('Request 4K')),
     showsRequest: offersRequest || canCancelHd,
     showsRequest4k: fourKOffer.canRequest || canCancel4k,
     showsReportIssue: canReportIssue,
