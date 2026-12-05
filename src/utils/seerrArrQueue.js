@@ -102,7 +102,10 @@ export const readArrQueue = (response, {seasons} = {}) => {
 		summary,
 		reason: summary?.reason || null,
 		removable: response.canRemove === true && swappable && deciding.id != null
-			? {service: response.service, id: deciding.id, release: deciding.title || ''}
+			? {service: response.service, id: deciding.id, release: deciding.title || '',
+				// A finished download held back for someone to confirm it, such as a release matched
+				// by id, can be imported as it is instead.
+				importable: summary.state === DOWNLOAD_STATE.IMPORT_BLOCKED}
 			: null,
 		notFoundYet: isNotFoundYet(response, items)
 	};

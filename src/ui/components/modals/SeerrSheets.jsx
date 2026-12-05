@@ -246,6 +246,22 @@ export default function SeerrSheets(props) {
     if (refresh) refresh()
   }
 
+  // Imports the held download the dialog named, through Moonbase.
+  const confirmImport = async () => {
+    const target = S.dialog.release
+    const refresh = props.onSeerrRefresh
+    done()
+    try {
+      await seerrApi.importArrQueueItem(target.service, target.id)
+    } catch (e) {
+      toast($L("Couldn't import the download"))
+      if (refresh) refresh()
+      return
+    }
+    toast($L('{service} is importing it').replace('{service}', () => arrServiceName(target.service)))
+    if (refresh) refresh()
+  }
+
   // Manage Requests for a moderator, one answer at a time.
   const openManage = () => {
     const pending = requests().filter((r) => r.status === REQUEST_STATUS.PENDING)
@@ -413,7 +429,15 @@ export default function SeerrSheets(props) {
       const message = $L("{service} will remove {release} from the download client, block it so it isn't grabbed again, and search for another release.")
         .replace('{service}', () => arrServiceName(g.release.service))
         .replace('{release}', () => g.release.release || '')
-      b = coreAlert({ t, title: label, message, focusId: g.focus, actions: [{ id: 'cancel', label: $L('Cancel') }, { id: 'confirm', label, destructive: true }] })
+      b = g.release.importable
+        ? coreAlert({
+          t, title: $L('Import'), focusId: g.focus,
+          message: $L('{service} holds back {release} until someone confirms it. Import it into the library as it is?')
+            .replace('{service}', () => arrServiceName(g.release.service))
+            .replace('{release}', () => g.release.release || ''),
+          actions: [{ id: 'cancel', label: $L('Cancel') }, { id: 'confirm', label, destructive: true }, { id: 'import', label: $L('Import') }],
+        })
+        : coreAlert({ t, title: label, message, focusId: g.focus, actions: [{ id: 'cancel', label: $L('Cancel') }, { id: 'confirm', label, destructive: true }] })
     } else if (g && g.kind === 'streaming') {
       const title = (S.details && (S.details.title || S.details.name)) || ''
       const message = $L('You can already watch {title} on {services}. Request a download anyway?')
@@ -469,7 +493,7 @@ export default function SeerrSheets(props) {
     const f = g.focus
     if (g.kind === 'streaming') return f === 'confirm' ? openRequest(g.only4k, g.season) : done()
     if (g.kind === 'cancel') return f === 'confirm' ? confirmCancel() : done()
-    if (g.kind === 'swap') return f === 'confirm' ? confirmSwap() : done()
+    if (g.kind === 'swap') return f === 'confirm' ? confirmSwap() : f === 'import' ? confirmImport() : done()
     if (g.kind === 'request' && g.matching) {
       if (f === 'cancel') return done()
       if (f.indexOf('match:') === 0) {

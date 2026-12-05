@@ -54,7 +54,7 @@ export const classicActions = (p, tracks) => {
     { id: 'seerrReportIssue', when: sr.showsReportIssue, icon: 'reportIssue', label: $L('Report Issue') },
     { id: 'seerrManage', when: sr.showsManageSlot, parts: [
       { id: 'seerrManage', when: sr.showsManage, icon: 'manageRequests', label: $L('Manage Requests') },
-      { id: 'seerrSwapRelease', when: sr.showsSwapRelease, icon: 'swapRelease', label: $L('Get a different release') },
+      { id: 'seerrSwapRelease', when: sr.showsSwapRelease, icon: 'swapRelease', label: sr.swapRelease && sr.swapRelease.importable ? $L('Import') : $L('Get a different release') },
     ] },
     { id: 'keepAsComplete', when: Boolean(p.canKeepAsComplete), icon: 'keepAsComplete', label: $L('Keep as Complete') },
     { id: 'addToMyRecordings', when: Boolean(p.canClaimRecording), icon: 'watchlist', label: $L('Add to My Recordings') },

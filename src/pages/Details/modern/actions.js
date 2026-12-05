@@ -68,7 +68,7 @@ export const catalogue = (p) => {
     { id: 'seerrReportIssue', icon: 'reportIssue', label: $L('Report Issue'), when: sr.showsReportIssue },
     { id: 'seerrManage', when: sr.showsManageSlot, parts: [
       { id: 'seerrManage', when: sr.showsManage, icon: 'manageRequests', label: $L('Manage Requests') },
-      { id: 'seerrSwapRelease', when: sr.showsSwapRelease, icon: 'swapRelease', label: $L('Get a different release') },
+      { id: 'seerrSwapRelease', when: sr.showsSwapRelease, icon: 'swapRelease', label: sr.swapRelease && sr.swapRelease.importable ? $L('Import') : $L('Get a different release') },
     ] },
     { id: 'keepAsComplete', icon: 'keepAsComplete', label: $L('Keep as Complete'), when: p.canKeepAsComplete },
     { id: 'addToMyRecordings', icon: 'watchlist', label: $L('Add to My Recordings'), when: p.canClaimRecording },

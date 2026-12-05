@@ -386,6 +386,27 @@ export const getArrQueue = async (service, id) => {
 // Takes a stuck download out of the arr's queue and blocklists the release, so the
 // arr searches for another one. Admin only. A 404 means it already left the queue,
 // which is what was wanted, so it counts as done.
+// Imports a finished download the arr holds back for someone to confirm, such as a release
+// matched by id. Admin only. The arr's import runs on after this returns.
+export const importArrQueueItem = async (service, queueId) => {
+	if (!jellyfinServerUrl || !jellyfinAccessToken) {
+		throw new Error('Moonfin not configured');
+	}
+	const path = `/Moonfin/Seerr/${service === 'radarr' ? 'Radarr' : 'Sonarr'}/Queue/${encodeURIComponent(queueId)}/Import`;
+	const result = await moonbaseFetch(jellyfinServerUrl, jellyfinAccessToken, path, {
+		method: 'POST',
+		headers: {'Accept': 'application/json'},
+		timeout: 30000
+	});
+	if (!result.success) throw new Error(result.error || 'Network error');
+	if (result.status >= 200 && result.status < 300) return true;
+	let message = `Moonfin import failed: ${result.status}`;
+	try {
+		message = errorDetail(JSON.parse(result.body)) || message;
+	} catch (e) { void e; }
+	throw new Error(message);
+};
+
 export const removeArrQueueItem = async (service, queueId) => {
 	if (!jellyfinServerUrl || !jellyfinAccessToken) {
 		throw new Error('Moonfin not configured');
@@ -1089,6 +1110,7 @@ export default {
 	moonfinPing,
 	getArrQueue,
 	removeArrQueueItem,
+	importArrQueueItem,
 	getMoonfinConfig,
 	getMoonfinSettings,
 	getMoonfinResolvedProfile,
