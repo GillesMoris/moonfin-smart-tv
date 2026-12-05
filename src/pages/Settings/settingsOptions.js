@@ -592,6 +592,12 @@ export const getAutoLoginOptions = () => [
 	{ value: 'currentUser', label: $L('Current User') }
 ];
 
+export const getUserPickerAfterBackgroundOptions = () => [
+	{ value: 'never', label: $L('Never') },
+	{ value: '0', label: $L('Every time') },
+	...[1, 5, 15, 60].map((m) => ({ value: String(m), label: $L('After {minutes} min').replace('{minutes}', m) }))
+];
+
 export const getResumeRewindOptions = () => [
 	{ value: '0', label: $L('Disabled') },
 	{ value: '5', label: $L('5 seconds') },

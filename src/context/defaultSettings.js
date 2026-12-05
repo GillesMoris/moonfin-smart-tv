@@ -247,6 +247,9 @@ export const defaultSettings = {
 	// rather than the account.
 	timeOffsetHours: 0,
 	autoLoginBehavior: 'lastUser',
+	// Minutes in the background before the app asks who's watching again: 'never', or 0 for every
+	// time. Kept on the TV rather than synced.
+	userPickerAfterBackground: 'never',
 	// The account the currentUser behavior pins, captured when it's chosen.
 	autoLoginServerId: '',
 	autoLoginUserId: '',
