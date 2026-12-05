@@ -106,6 +106,13 @@ export default function SeerrSheets(props) {
     }
     render()
   }
+  // A title on one of the household's own streaming services asks before the request sheet, since
+  // downloading it only takes up space.
+  const requestOrAsk = (only4k, season = null) => {
+    if (!(overlay.ownServices || []).length) return openRequest(only4k, season)
+    S.dialog = { kind: 'streaming', focus: 'cancel', only4k, season }
+    render()
+  }
   // Sonarr's series for the title. With no Sonarr to ask the sheet goes on to the request, and a
   // lookup that found nothing or failed keeps the step up, since Seerr would drop the request.
   const loadMatches = async () => {
@@ -407,6 +414,12 @@ export default function SeerrSheets(props) {
         .replace('{service}', () => arrServiceName(g.release.service))
         .replace('{release}', () => g.release.release || '')
       b = coreAlert({ t, title: label, message, focusId: g.focus, actions: [{ id: 'cancel', label: $L('Cancel') }, { id: 'confirm', label, destructive: true }] })
+    } else if (g && g.kind === 'streaming') {
+      const title = (S.details && (S.details.title || S.details.name)) || ''
+      const message = $L('You can already watch {title} on {services}. Request a download anyway?')
+        .replace('{title}', () => title)
+        .replace('{services}', () => (overlay.ownServices || []).join(', '))
+      b = coreAlert({ t, title: $L('Already streaming'), message, focusId: g.focus, actions: [{ id: 'cancel', label: $L('Cancel') }, { id: 'confirm', label: $L('Request anyway') }] })
     } else if (g && g.kind === 'cancel') {
       const label = g.is4k ? $L('Cancel 4K Request') : $L('Cancel Request')
       const message =
@@ -454,6 +467,7 @@ export default function SeerrSheets(props) {
     const g = S.dialog
     if (!g) return
     const f = g.focus
+    if (g.kind === 'streaming') return f === 'confirm' ? openRequest(g.only4k, g.season) : done()
     if (g.kind === 'cancel') return f === 'confirm' ? confirmCancel() : done()
     if (g.kind === 'swap') return f === 'confirm' ? confirmSwap() : done()
     if (g.kind === 'request' && g.matching) {
@@ -509,8 +523,8 @@ export default function SeerrSheets(props) {
   S.viewer = loadViewer()
   const id = props.action
   if (!S.details) later(done)
-  else if (id === 'seerrRequest' || id === 'seerrRequest4k') openRequest(id === 'seerrRequest4k')
-  else if (id === 'seerrRequestSeason') openRequest(false, props.season > 0 ? props.season : null)
+  else if (id === 'seerrRequest' || id === 'seerrRequest4k') requestOrAsk(id === 'seerrRequest4k')
+  else if (id === 'seerrRequestSeason') requestOrAsk(false, props.season > 0 ? props.season : null)
   else if (id === 'seerrSwapRelease') openSwap()
   else if (id === 'seerrCancel' || id === 'seerrCancel4k') openCancel(id === 'seerrCancel4k')
   else if (id === 'seerrManage') openManage()
