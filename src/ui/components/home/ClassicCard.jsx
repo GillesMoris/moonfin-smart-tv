@@ -166,7 +166,7 @@ export default function ClassicCard(props) {
         </Show>
         <Show when={c().progress > 0}>
           <view x={6} y={c().h - 18} width={c().w - 12} height={12} borderRadius={6} color={L().progressBg}>
-            <view width={(c().w - 12) * c().progress} height={12} borderRadius={6} color={L().accent} />
+            <view width={(c().w - 12) * c().progress} height={12} borderRadius={6} color={c().progressColor || L().accent} />
           </view>
         </Show>
         <Show when={c().serverName}>

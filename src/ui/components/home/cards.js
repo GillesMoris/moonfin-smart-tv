@@ -54,8 +54,13 @@ const indicators = (it, s, hideProgress, hideCount) => {
   const show = behavior === 'always' || behavior === 'hideCount' || (behavior === 'episodesOnly' && it.Type === 'Episode')
   const progress = hideProgress ? 0 : ud.PlayedPercentage || 0
   const unplayed = hideCount ? 0 : ud.UnplayedItemCount
+  const watching = show && progress > 0
+  // A requested title's download takes the bar when there's no watch progress: blue while it
+  // moves, amber when it needs attention.
+  const download = !watching && it._download ? it._download : null
   return {
-    progress: show && progress > 0 ? Math.min(100, progress) / 100 : 0,
+    progress: watching ? Math.min(100, progress) / 100 : download ? Math.max(0.02, download.fraction || 0) : 0,
+    progressColor: download ? (download.alert ? '#f5a524ff' : '#38bdf8ff') : null,
     played: show && showsWatchedCheck(it),
     count: show && behavior !== 'hideCount' && !ud.Played && unplayed > 0 ? String(unplayed) : '',
     fav: !!ud.IsFavorite,
